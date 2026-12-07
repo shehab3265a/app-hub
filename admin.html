@@ -85,6 +85,7 @@
 
       <form id="appForm">
         <input type="hidden" id="appId" />
+
         <div class="form-row">
           <div class="form-group">
             <label>اسم التطبيق *</label>
@@ -110,9 +111,24 @@
             <label>حجم الملف *</label>
             <input type="text" id="appSize" placeholder="مثال: 24 MB" required />
           </div>
-          <div class="form-group">
-            <label>أيقونة (إيموجي أو رابط صورة)</label>
-            <input type="text" id="appIcon" value="📱" />
+        </div>
+
+        <!-- قسم الأيقونة المتقدم (ICO / PNG / JPG + منع تكرار المقاسات) -->
+        <div class="form-group">
+          <label>أيقونة التطبيق (إيموجي، رابط، أو رفع صور متعددة المقاسات بصيغة ICO / PNG / JPG)</label>
+          <div class="icon-manager-box">
+            <div class="icon-input-row">
+              <div id="mainIconPreview" class="icon-live-preview">📱</div>
+              <input type="text" id="appIcon" placeholder="أدخل إيموجي 📱 أو رابط صورة، أو ارفع ملفات بالأسفل" value="📱" />
+              <label class="btn btn-secondary upload-icons-btn">
+                🖼️ رفع صور الأيقونة
+                <input type="file" id="iconFilesInput" accept=".ico,.png,.jpg,.jpeg,.webp,.svg,image/*" multiple hidden />
+              </label>
+            </div>
+            <small class="helper-note">
+              يمكنك تحديد أكثر من مقاس معًا (مثل 48x48، 192x192، 512x512). سيتم فحص الأبعاد وحذف أي مقاس مكرر تلقائيًا.
+            </small>
+            <div id="uploadedIconsList" class="uploaded-icons-list hidden"></div>
           </div>
         </div>
 
