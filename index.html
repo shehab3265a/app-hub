@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>App Hub — متجر التطبيقات الرسمي</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body data-role="client">
+
+  <header class="navbar">
+    <div class="container nav-content">
+      <div class="brand">
+        <div class="brand-logo">📱</div>
+        <div>
+          <h1>App Hub</h1>
+          <span>تحميل التطبيقات الرسمية مباشرة</span>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <span class="badge badge-cat" style="padding: 8px 14px; font-size: 0.85rem;">
+          ✅ نسخ آمنة ومفحوصة (APK)
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="container">
+      <div class="hero-box">
+        <div>
+          <h2>حمّل أحدث تطبيقاتنا مباشرة بصيغة APK</h2>
+          <p>اختر التطبيق المناسب وحمّله برابط مباشر وسريع على هاتفك الأندرويد.</p>
+        </div>
+        <div class="search-filter-bar">
+          <input type="text" id="searchInput" placeholder="🔍 ابحث باسم التطبيق أو الوصف..." />
+          <select id="categoryFilter">
+            <option value="all">جميع التصنيفات</option>
+            <option value="إنتاجية">إنتاجية وأعمال</option>
+            <option value="رياضة وصحة">رياضة وصحة</option>
+            <option value="أدوات">أدوات مساعدة</option>
+            <option value="أخرى">أخرى</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="container main-section">
+    <div class="section-header">
+      <h3>التطبيقات المتاحة (<span id="appsCount">0</span>)</h3>
+    </div>
+
+    <div id="appsGrid" class="apps-grid"></div>
+
+    <div id="emptyState" class="empty-state hidden">
+      <p>لا توجد تطبيقات مطابقة لبحثك حاليًا.</p>
+    </div>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <footer class="footer">
+    <div class="container">
+      <p>جميع الحقوق محفوظة &copy; 2026 — App Hub</p>
+    </div>
+  </footer>
+
+  <script src="apps-data.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
