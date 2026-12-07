@@ -13,7 +13,6 @@ const categoryFilter = document.getElementById("categoryFilter");
 
 function init() {
   if (role === "client") {
-    // العميل يقرأ دائماً من ملف apps-data.js الرسمي المنشور على الموقع
     apps = typeof STORE_APPS !== "undefined" ? [...STORE_APPS] : [];
     renderApps();
   } else if (role === "admin") {
@@ -93,6 +92,10 @@ function renderApps() {
       ? `<img src="${escapeHtml(app.icon)}" alt="${escapeHtml(app.name)}">`
       : escapeHtml(app.icon || "📱");
 
+    const variantsCount = app.iconVariants && app.iconVariants.length > 0
+      ? `<span class="badge">${app.iconVariants.length} مقاسات أيقونة</span>`
+      : "";
+
     const card = document.createElement("div");
     card.className = "app-card";
     card.innerHTML = `
@@ -105,6 +108,7 @@ function renderApps() {
               <span class="badge badge-cat">${escapeHtml(app.category)}</span>
               <span class="badge">${escapeHtml(app.version)}</span>
               <span class="badge">${escapeHtml(app.size)}</span>
+              ${role === "admin" ? variantsCount : ""}
             </div>
           </div>
         </div>
@@ -146,10 +150,145 @@ if (role === "admin") {
   const appForm = document.getElementById("appForm");
   const modalTitle = document.getElementById("modalTitle");
 
+  // إدارة الأيقونات متعددة المقاسات
+  let currentIconVariants = [];
+  const appIconInput = document.getElementById("appIcon");
+  const mainIconPreview = document.getElementById("mainIconPreview");
+  const uploadedIconsList = document.getElementById("uploadedIconsList");
+
+  function updateMainIconPreview(val) {
+    const clean = (val || "📱").trim();
+    if (clean.startsWith("http") || clean.startsWith("data:")) {
+      mainIconPreview.innerHTML = `<img src="${escapeHtml(clean)}" alt="icon">`;
+    } else {
+      mainIconPreview.textContent = clean;
+    }
+  }
+
+  appIconInput.addEventListener("input", (e) => {
+    updateMainIconPreview(e.target.value);
+  });
+
+  function renderUploadedIcons() {
+    if (currentIconVariants.length === 0) {
+      uploadedIconsList.classList.add("hidden");
+      uploadedIconsList.innerHTML = "";
+      return;
+    }
+
+    uploadedIconsList.classList.remove("hidden");
+    uploadedIconsList.innerHTML = currentIconVariants.map((item, idx) => `
+      <div class="icon-size-chip">
+        <img src="${item.dataUrl}" alt="${item.sizeLabel}">
+        <div>
+          <strong>${item.sizeLabel}</strong>
+          <span class="format-tag">${item.format}</span>
+        </div>
+        <button type="button" class="remove-chip-btn" onclick="removeIconVariant(${idx})" title="حذف المقاس">&times;</button>
+      </div>
+    `).join("");
+
+    // اختيار أكبر مقاس تلقائياً كأيقونة رئيسية للتطبيق
+    const sorted = [...currentIconVariants].sort((a, b) => (b.width * b.height) - (a.width * a.height));
+    if (sorted[0]) {
+      appIconInput.value = sorted[0].dataUrl;
+      updateMainIconPreview(sorted[0].dataUrl);
+    }
+  }
+
+  window.removeIconVariant = function (index) {
+    currentIconVariants.splice(index, 1);
+    if (currentIconVariants.length === 0) {
+      appIconInput.value = "📱";
+      updateMainIconPreview("📱");
+    }
+    renderUploadedIcons();
+  };
+
+  document.getElementById("iconFilesInput").addEventListener("change", async (e) => {
+    const files = Array.from(e.target.files);
+    if (!files.length) return;
+
+    let duplicatesRemoved = 0;
+    let addedCount = 0;
+
+    for (const file of files) {
+      const ext = file.name.split(".").pop().toLowerCase();
+      const allowed = ["ico", "png", "jpg", "jpeg", "webp", "svg"];
+      if (!allowed.includes(ext)) {
+        showToast(`⚠️ صيغة غير مدعومة: ${file.name}`);
+        continue;
+      }
+
+      try {
+        const iconObj = await readAndProcessImage(file, ext);
+        const existingIdx = currentIconVariants.findIndex(v => v.sizeLabel === iconObj.sizeLabel);
+        if (existingIdx !== -1) {
+          currentIconVariants.splice(existingIdx, 1);
+          duplicatesRemoved++;
+        }
+        currentIconVariants.push(iconObj);
+        addedCount++;
+      } catch {
+        showToast(`❌ تعذر قراءة الصورة: ${file.name}`);
+      }
+    }
+
+    renderUploadedIcons();
+    e.target.value = "";
+
+    if (duplicatesRemoved > 0) {
+      showToast(`✅ تم رفع ${addedCount} صورة وحذف ${duplicatesRemoved} مقاس متكرر تلقائيًا`);
+    } else if (addedCount > 0) {
+      showToast(`✅ تم إضافة ${addedCount} مقاس للأيقونة بنجاح`);
+    }
+  });
+
+  function readAndProcessImage(file, ext) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const rawDataUrl = event.target.result;
+        const img = new Image();
+        img.onload = () => {
+          const width = img.naturalWidth || 64;
+          const height = img.naturalHeight || 64;
+          const sizeLabel = `${width}x${height}`;
+
+          let finalDataUrl = rawDataUrl;
+          if (ext !== "ico" && ext !== "svg" && (width > 256 || height > 256)) {
+            const canvas = document.createElement("canvas");
+            const scale = 256 / Math.max(width, height);
+            canvas.width = Math.round(width * scale);
+            canvas.height = Math.round(height * scale);
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            finalDataUrl = canvas.toDataURL(ext === "jpg" || ext === "jpeg" ? "image/jpeg" : "image/png", 0.85);
+          }
+
+          resolve({
+            sizeLabel,
+            width,
+            height,
+            format: ext,
+            dataUrl: finalDataUrl
+          });
+        };
+        img.onerror = reject;
+        img.src = rawDataUrl;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
   document.getElementById("openAddModalBtn").addEventListener("click", () => {
     appForm.reset();
     document.getElementById("appId").value = "";
     document.getElementById("appIcon").value = "📱";
+    currentIconVariants = [];
+    renderUploadedIcons();
+    updateMainIconPreview("📱");
     modalTitle.textContent = "إضافة تطبيق جديد";
     appModal.classList.remove("hidden");
   });
@@ -166,6 +305,10 @@ if (role === "admin") {
     document.getElementById("appIcon").value = app.icon;
     document.getElementById("appDesc").value = app.description;
     document.getElementById("appDownloadUrl").value = app.downloadUrl;
+
+    currentIconVariants = app.iconVariants ? [...app.iconVariants] : [];
+    renderUploadedIcons();
+    updateMainIconPreview(app.icon);
 
     modalTitle.textContent = "تعديل بيانات التطبيق";
     appModal.classList.remove("hidden");
@@ -217,6 +360,7 @@ if (role === "admin") {
       version: document.getElementById("appVersion").value.trim(),
       size: document.getElementById("appSize").value.trim(),
       icon: document.getElementById("appIcon").value.trim() || "📱",
+      iconVariants: [...currentIconVariants],
       description: document.getElementById("appDesc").value.trim(),
       downloadUrl: document.getElementById("appDownloadUrl").value.trim()
     };
