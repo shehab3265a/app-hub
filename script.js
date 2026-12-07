@@ -1,80 +1,71 @@
-// البيانات الافتراضية للتطبيقات (يمكنك استبدالها بالكود المصدّر عند رفع الموقع على الاستضافة)
-const DEFAULT_APPS = [
-  {
-    id: "app-1",
-    name: "FitLife Gym Tracker",
-    category: "رياضة وصحة",
-    version: "v1.2.0",
-    size: "28.5 MB",
-    icon: "🏋️",
-    description: "تطبيق متكامل لتتبع تمارين الجيم والأوزان والعدّات حسب العضلات مع مؤقت راحة وإحصائيات تقدم بدون الحاجة للإنترنت.",
-    downloadUrl: "https://github.com/username/releases/download/v1.2.0/fitlife.apk",
-    downloadsCount: 142
-  },
-  {
-    id: "app-2",
-    name: "مفكرة المحامي الذكية",
-    category: "إنتاجية",
-    version: "v2.0.1",
-    size: "34.0 MB",
-    icon: "⚖️",
-    description: "نظام إدارة القضايا ومواعيد الجلسات وبيانات الموكلين يعمل بالكامل أوفلاين مع تنبيهات ذكية وتقارير منظمة.",
-    downloadUrl: "https://github.com/username/releases/download/v2.0.1/lawyer-app.apk",
-    downloadsCount: 89
-  },
-  {
-    id: "app-3",
-    name: "StreamSat Guide",
-    category: "أدوات",
-    version: "v1.0.5",
-    size: "19.2 MB",
-    icon: "📡",
-    description: "دليل ترددات القنوات الرياضية وجدول المباريات اليومي مع إشعارات فورية قبل بداية أهم اللقاءات.",
-    downloadUrl: "https://github.com/username/releases/download/v1.0.5/streamsat.apk",
-    downloadsCount: 215
-  }
-];
+// كلمة مرور لوحة الإدارة (غيّرها لكلمة مرور خاصة بك قبل الرفع على GitHub)
+const ADMIN_PASSWORD = "1234";
 
-const STORAGE_KEY = "my_personal_app_hub_v1";
+const role = document.body.dataset.role; // "client" أو "admin"
+const STORAGE_KEY = "admin_draft_apps_v2";
 let apps = [];
-let adminMode = false;
-let tempBlobUrl = null;
 
-// عناصر DOM
 const appsGrid = document.getElementById("appsGrid");
 const appsCount = document.getElementById("appsCount");
 const emptyState = document.getElementById("emptyState");
 const searchInput = document.getElementById("searchInput");
 const categoryFilter = document.getElementById("categoryFilter");
 
-// عناصر النوافذ المنبثقة
-const appModal = document.getElementById("appModal");
-const appForm = document.getElementById("appForm");
-const modalTitle = document.getElementById("modalTitle");
-const toggleAdminBtn = document.getElementById("toggleAdminBtn");
-const adminBadge = document.getElementById("adminBadge");
-
-// تهيئة التطبيق عند التحميل
 function init() {
-  const saved = localStorage.getItem(STORAGE_KEY);
-  if (saved) {
+  if (role === "client") {
+    // العميل يقرأ دائماً من ملف apps-data.js الرسمي المنشور على الموقع
+    apps = typeof STORE_APPS !== "undefined" ? [...STORE_APPS] : [];
+    renderApps();
+  } else if (role === "admin") {
+    setupAdminAuth();
+  }
+}
+
+// نظام دخول لوحة الإدارة
+function setupAdminAuth() {
+  const authGate = document.getElementById("authGate");
+  const adminWorkspace = document.getElementById("adminWorkspace");
+  const loginForm = document.getElementById("loginForm");
+
+  if (sessionStorage.getItem("is_admin_logged") === "true") {
+    authGate.classList.add("hidden");
+    adminWorkspace.classList.remove("hidden");
+    loadAdminApps();
+  }
+
+  loginForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const pass = document.getElementById("adminPassInput").value;
+    if (pass === ADMIN_PASSWORD) {
+      sessionStorage.setItem("is_admin_logged", "true");
+      authGate.classList.add("hidden");
+      adminWorkspace.classList.remove("hidden");
+      loadAdminApps();
+      showToast("أهلاً بك في لوحة الإدارة");
+    } else {
+      showToast("❌ كلمة المرور غير صحيحة");
+    }
+  });
+}
+
+function loadAdminApps() {
+  const savedDraft = localStorage.getItem(STORAGE_KEY);
+  if (savedDraft) {
     try {
-      apps = JSON.parse(saved);
+      apps = JSON.parse(savedDraft);
     } catch {
-      apps = [...DEFAULT_APPS];
+      apps = typeof STORE_APPS !== "undefined" ? [...STORE_APPS] : [];
     }
   } else {
-    apps = [...DEFAULT_APPS];
-    saveApps();
+    apps = typeof STORE_APPS !== "undefined" ? [...STORE_APPS] : [];
   }
   renderApps();
 }
 
-function saveApps() {
+function saveAdminDraft() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(apps));
 }
 
-// عرض البطاقات
 function renderApps() {
   const query = searchInput.value.trim().toLowerCase();
   const category = categoryFilter.value;
@@ -122,8 +113,8 @@ function renderApps() {
 
       <div>
         <div class="app-meta">
-          <span>صيغة الملف: APK</span>
-          <span>مرات التحميل: <strong id="dl-count-${app.id}">${app.downloadsCount || 0}</strong></span>
+          <span>النظام: Android</span>
+          <span>الصيغة: APK مباشر</span>
         </div>
 
         <div class="card-actions" style="margin-top: 12px;">
@@ -132,11 +123,11 @@ function renderApps() {
              target="_blank"
              rel="noopener noreferrer"
              class="btn btn-download"
-             onclick="handleDownloadClick('${app.id}')">
+             onclick="showToast('جاري بدء تحميل ${escapeHtml(app.name)}...')">
              ⬇️ تحميل التطبيق (${escapeHtml(app.size)})
           </a>
 
-          ${adminMode ? `
+          ${role === "admin" ? `
             <div class="admin-controls">
               <button class="btn btn-secondary" onclick="openEditModal('${app.id}')">✏️ تعديل</button>
               <button class="btn btn-danger" onclick="deleteApp('${app.id}')">🗑️ حذف</button>
@@ -149,176 +140,129 @@ function renderApps() {
   });
 }
 
-// زيادة عداد التحميلات
-window.handleDownloadClick = function (id) {
-  const app = apps.find(a => a.id === id);
-  if (app) {
-    app.downloadsCount = (app.downloadsCount || 0) + 1;
-    saveApps();
-    const countEl = document.getElementById(`dl-count-${id}`);
-    if (countEl) countEl.textContent = app.downloadsCount;
-    showToast(`بدأ تحميل ${app.name}...`);
-  }
-};
+// أحداث خاصة بصفحة الإدارة فقط
+if (role === "admin") {
+  const appModal = document.getElementById("appModal");
+  const appForm = document.getElementById("appForm");
+  const modalTitle = document.getElementById("modalTitle");
 
-// تفعيل / إلغاء وضع الإدارة
-toggleAdminBtn.addEventListener("click", () => {
-  adminMode = !adminMode;
-  toggleAdminBtn.classList.toggle("active", adminMode);
-  adminBadge.classList.toggle("hidden", !adminMode);
-  renderApps();
-  showToast(adminMode ? "تم تفعيل وضع الإدارة (تعديل وحذف)" : "تم إغلاق وضع الإدارة");
-});
+  document.getElementById("openAddModalBtn").addEventListener("click", () => {
+    appForm.reset();
+    document.getElementById("appId").value = "";
+    document.getElementById("appIcon").value = "📱";
+    modalTitle.textContent = "إضافة تطبيق جديد";
+    appModal.classList.remove("hidden");
+  });
 
-// فتح نافذة الإضافة
-document.getElementById("openAddModalBtn").addEventListener("click", () => {
-  appForm.reset();
-  document.getElementById("appId").value = "";
-  document.getElementById("appIcon").value = "📱";
-  modalTitle.textContent = "إضافة تطبيق جديد";
-  tempBlobUrl = null;
-  appModal.classList.remove("hidden");
-});
+  window.openEditModal = function (id) {
+    const app = apps.find(a => a.id === id);
+    if (!app) return;
 
-// فتح نافذة التعديل
-window.openEditModal = function (id) {
-  const app = apps.find(a => a.id === id);
-  if (!app) return;
+    document.getElementById("appId").value = app.id;
+    document.getElementById("appName").value = app.name;
+    document.getElementById("appCategory").value = app.category;
+    document.getElementById("appVersion").value = app.version;
+    document.getElementById("appSize").value = app.size;
+    document.getElementById("appIcon").value = app.icon;
+    document.getElementById("appDesc").value = app.description;
+    document.getElementById("appDownloadUrl").value = app.downloadUrl;
 
-  document.getElementById("appId").value = app.id;
-  document.getElementById("appName").value = app.name;
-  document.getElementById("appCategory").value = app.category;
-  document.getElementById("appVersion").value = app.version;
-  document.getElementById("appSize").value = app.size;
-  document.getElementById("appIcon").value = app.icon;
-  document.getElementById("appDesc").value = app.description;
-  document.getElementById("appDownloadUrl").value = app.downloadUrl;
-
-  modalTitle.textContent = "تعديل بيانات التطبيق";
-  appModal.classList.remove("hidden");
-};
-
-// حذف تطبيق
-window.deleteApp = function (id) {
-  const app = apps.find(a => a.id === id);
-  if (!app) return;
-  if (confirm(`هل أنت متأكد من حذف تطبيق "${app.name}"؟`)) {
-    apps = apps.filter(a => a.id !== id);
-    saveApps();
-    renderApps();
-    showToast("تم حذف التطبيق بنجاح");
-  }
-};
-
-// قراءة ملف APK محلي لملء الحجم والاسم تلقائياً
-document.getElementById("localApkInput").addEventListener("change", (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-
-  const sizeInMB = (file.size / (1024 * 1024)).toFixed(1) + " MB";
-  document.getElementById("appSize").value = sizeInMB;
-
-  const nameInput = document.getElementById("appName");
-  if (!nameInput.value.trim()) {
-    nameInput.value = file.name.replace(/\.apk$/i, "");
-  }
-
-  // إنشاء رابط مؤقت للتجربة المحلية
-  if (tempBlobUrl) URL.revokeObjectURL(tempBlobUrl);
-  tempBlobUrl = URL.createObjectURL(file);
-
-  const urlInput = document.getElementById("appDownloadUrl");
-  if (!urlInput.value.trim()) {
-    urlInput.value = tempBlobUrl;
-  }
-
-  document.getElementById("localFileStatus").textContent =
-    `✅ تم قراءة الملف "${file.name}" (${sizeInMB}). يمكنك الآن استبدال الرابط برابط GitHub/Cloudflare قبل النشر.`;
-  showToast(`تم قراءة حجم الملف: ${sizeInMB}`);
-});
-
-// تحويل رابط مشاركة Google Drive إلى رابط تحميل مباشر
-document.getElementById("convertDriveBtn").addEventListener("click", () => {
-  const urlInput = document.getElementById("appDownloadUrl");
-  const val = urlInput.value.trim();
-  const match = val.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) || val.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-
-  if (match && match[1]) {
-    urlInput.value = `https://drive.google.com/uc?export=download&id=${match[1]}`;
-    showToast("✅ تم تحويل رابط Google Drive إلى رابط تحميل مباشر!");
-  } else {
-    showToast("⚠️ تأكد من لصق رابط مشاركة Google Drive صحيح أولاً");
-  }
-});
-
-// حفظ التطبيق (إضافة أو تعديل)
-appForm.addEventListener("submit", (e) => {
-  e.preventDefault();
-  const id = document.getElementById("appId").value;
-
-  const appData = {
-    id: id || "app-" + Date.now(),
-    name: document.getElementById("appName").value.trim(),
-    category: document.getElementById("appCategory").value,
-    version: document.getElementById("appVersion").value.trim(),
-    size: document.getElementById("appSize").value.trim(),
-    icon: document.getElementById("appIcon").value.trim() || "📱",
-    description: document.getElementById("appDesc").value.trim(),
-    downloadUrl: document.getElementById("appDownloadUrl").value.trim(),
-    downloadsCount: id ? (apps.find(a => a.id === id)?.downloadsCount || 0) : 0
+    modalTitle.textContent = "تعديل بيانات التطبيق";
+    appModal.classList.remove("hidden");
   };
 
-  if (id) {
-    const index = apps.findIndex(a => a.id === id);
-    if (index !== -1) apps[index] = appData;
-    showToast("تم تحديث بيانات التطبيق بنجاح");
-  } else {
-    apps.unshift(appData);
-    showToast("تمت إضافة التطبيق إلى متجرك!");
-  }
+  window.deleteApp = function (id) {
+    const app = apps.find(a => a.id === id);
+    if (!app) return;
+    if (confirm(`هل أنت متأكد من حذف تطبيق "${app.name}"؟`)) {
+      apps = apps.filter(a => a.id !== id);
+      saveAdminDraft();
+      renderApps();
+      showToast("تم حذف التطبيق (تذكّر تحميل apps-data.js المحدّث)");
+    }
+  };
 
-  saveApps();
-  renderApps();
-  appModal.classList.add("hidden");
-});
+  document.getElementById("localApkInput").addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const sizeInMB = (file.size / (1024 * 1024)).toFixed(1) + " MB";
+    document.getElementById("appSize").value = sizeInMB;
+    const nameInput = document.getElementById("appName");
+    if (!nameInput.value.trim()) {
+      nameInput.value = file.name.replace(/\.apk$/i, "");
+    }
+    showToast(`تم قراءة حجم الملف: ${sizeInMB}`);
+  });
 
-// إغلاق النوافذ
-document.getElementById("closeModalBtn").addEventListener("click", () => appModal.classList.add("hidden"));
-document.getElementById("cancelModalBtn").addEventListener("click", () => appModal.classList.add("hidden"));
+  document.getElementById("convertDriveBtn").addEventListener("click", () => {
+    const urlInput = document.getElementById("appDownloadUrl");
+    const val = urlInput.value.trim();
+    const match = val.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) || val.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+    if (match && match[1]) {
+      urlInput.value = `https://drive.google.com/uc?export=download&id=${match[1]}`;
+      showToast("✅ تم تحويل رابط Google Drive إلى رابط تحميل مباشر!");
+    } else {
+      showToast("⚠️ تأكد من لصق رابط مشاركة Google Drive صحيح أولاً");
+    }
+  });
 
-// تصدير البيانات للكود
-const exportModal = document.getElementById("exportModal");
-document.getElementById("exportDataBtn").addEventListener("click", () => {
-  const code = `const DEFAULT_APPS = ${JSON.stringify(apps, null, 2)};`;
-  document.getElementById("exportCodeArea").value = code;
-  exportModal.classList.remove("hidden");
-});
+  appForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const id = document.getElementById("appId").value;
 
-document.getElementById("closeExportBtn").addEventListener("click", () => exportModal.classList.add("hidden"));
+    const appData = {
+      id: id || "app-" + Date.now(),
+      name: document.getElementById("appName").value.trim(),
+      category: document.getElementById("appCategory").value,
+      version: document.getElementById("appVersion").value.trim(),
+      size: document.getElementById("appSize").value.trim(),
+      icon: document.getElementById("appIcon").value.trim() || "📱",
+      description: document.getElementById("appDesc").value.trim(),
+      downloadUrl: document.getElementById("appDownloadUrl").value.trim()
+    };
 
-document.getElementById("copyExportBtn").addEventListener("click", () => {
-  const area = document.getElementById("exportCodeArea");
-  area.select();
-  navigator.clipboard.writeText(area.value);
-  showToast("📋 تم نسخ كود التطبيقات إلى الحافظة!");
-});
+    if (id) {
+      const index = apps.findIndex(a => a.id === id);
+      if (index !== -1) apps[index] = appData;
+      showToast("تم التعديل! اضغط تحميل apps-data.js لرفعه على GitHub");
+    } else {
+      apps.unshift(appData);
+      showToast("تمت الإضافة! اضغط تحميل apps-data.js لرفعه على GitHub");
+    }
 
-// البحث والفلترة
+    saveAdminDraft();
+    renderApps();
+    appModal.classList.add("hidden");
+  });
+
+  // تحميل ملف apps-data.js جاهزاً للرفع على GitHub
+  document.getElementById("downloadDataFileBtn").addEventListener("click", () => {
+    const fileContent = `const STORE_APPS = ${JSON.stringify(apps, null, 2)};\n`;
+    const blob = new Blob([fileContent], { type: "application/javascript;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "apps-data.js";
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("💾 تم تحميل ملف apps-data.js — ارفعه في GitHub لتحديث الموقع");
+  });
+
+  document.getElementById("closeModalBtn").addEventListener("click", () => appModal.classList.add("hidden"));
+  document.getElementById("cancelModalBtn").addEventListener("click", () => appModal.classList.add("hidden"));
+}
+
 searchInput.addEventListener("input", renderApps);
 categoryFilter.addEventListener("change", renderApps);
 
-// إشعار Toast
 function showToast(msg) {
   const toast = document.getElementById("toast");
   toast.textContent = msg;
   toast.classList.remove("hidden");
   clearTimeout(window.toastTimer);
-  window.toastTimer = setTimeout(() => {
-    toast.classList.add("hidden");
-  }, 3200);
+  window.toastTimer = setTimeout(() => toast.classList.add("hidden"), 3200);
 }
 
-// حماية النصوص من XSS
 function escapeHtml(str) {
   if (!str) return "";
   return String(str)
