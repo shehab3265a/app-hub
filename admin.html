@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوحة إدارة المتجر — Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body data-role="admin">
+
+  <!-- شاشة قفل بكلمة مرور للإدارة -->
+  <div id="authGate" class="modal-overlay">
+    <div class="modal-card" style="max-width: 400px; text-align: center;">
+      <div style="font-size: 40px; margin-bottom: 10px;">🔐</div>
+      <h3 style="margin-bottom: 8px;">دخول المالك (Admin)</h3>
+      <p style="color: var(--text-muted); font-size: 0.88rem; margin-bottom: 16px;">
+        أدخل رمز الإدارة للتحكم في تطبيقات المتجر
+      </p>
+      <form id="loginForm">
+        <div class="form-group">
+          <input type="password" id="adminPassInput" placeholder="أدخل كلمة المرور..." required style="text-align: center;" />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%;">دخول اللوحة</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- محتوى لوحة الإدارة -->
+  <div id="adminWorkspace" class="hidden">
+    <header class="navbar">
+      <div class="container nav-content">
+        <div class="brand">
+          <div class="brand-logo">⚙️</div>
+          <div>
+            <h1>لوحة تحكم المالك</h1>
+            <span>إدارة التطبيقات وتحديث ملف البيانات</span>
+          </div>
+        </div>
+
+        <div class="nav-actions">
+          <a href="index.html" target="_blank" class="btn btn-outline">👁️ معاينة صفحة العميل</a>
+          <button id="downloadDataFileBtn" class="btn btn-secondary">💾 تحميل apps-data.js المحدّث</button>
+          <button id="openAddModalBtn" class="btn btn-primary">+ إضافة تطبيق</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container main-section" style="padding-top: 30px;">
+      <div class="apk-helper-box" style="margin-bottom: 24px;">
+        <strong>📌 خطوات تحديث المتجر للعملاء بعد أي تعديل هنا:</strong>
+        <p class="helper-note" style="margin-top: 4px; font-size: 0.85rem;">
+          1. أضف أو عدّل تطبيقاتك بالأسفل &larr; 2. اضغط زر <strong>"💾 تحميل apps-data.js المحدّث"</strong> &larr; 3. استبدل ملف <code>apps-data.js</code> في GitHub Repository ليظهر التحديث فورًا لكل الزوار.
+        </p>
+      </div>
+
+      <div class="section-header">
+        <h3>التطبيقات المنشورة (<span id="appsCount">0</span>)</h3>
+        <div class="search-filter-bar">
+          <input type="text" id="searchInput" placeholder="🔍 بحث في تطبيقاتك..." />
+          <select id="categoryFilter">
+            <option value="all">جميع التصنيفات</option>
+            <option value="إنتاجية">إنتاجية وأعمال</option>
+            <option value="رياضة وصحة">رياضة وصحة</option>
+            <option value="أدوات">أدوات مساعدة</option>
+            <option value="أخرى">أخرى</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="appsGrid" class="apps-grid"></div>
+      <div id="emptyState" class="empty-state hidden"><p>لا توجد تطبيقات حاليًا.</p></div>
+    </main>
+  </div>
+
+  <!-- نافذة إضافة / تعديل تطبيق -->
+  <div id="appModal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalTitle">إضافة تطبيق جديد</h3>
+        <button id="closeModalBtn" class="close-btn">&times;</button>
+      </div>
+
+      <form id="appForm">
+        <input type="hidden" id="appId" />
+        <div class="form-row">
+          <div class="form-group">
+            <label>اسم التطبيق *</label>
+            <input type="text" id="appName" placeholder="مثال: FitLife Pro" required />
+          </div>
+          <div class="form-group">
+            <label>التصنيف *</label>
+            <select id="appCategory" required>
+              <option value="إنتاجية">إنتاجية وأعمال</option>
+              <option value="رياضة وصحة">رياضة وصحة</option>
+              <option value="أدوات">أدوات مساعدة</option>
+              <option value="أخرى">أخرى</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>رقم الإصدار *</label>
+            <input type="text" id="appVersion" placeholder="v1.0.0" required />
+          </div>
+          <div class="form-group">
+            <label>حجم الملف *</label>
+            <input type="text" id="appSize" placeholder="مثال: 24 MB" required />
+          </div>
+          <div class="form-group">
+            <label>أيقونة (إيموجي أو رابط صورة)</label>
+            <input type="text" id="appIcon" value="📱" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>وصف التطبيق *</label>
+          <textarea id="appDesc" rows="3" required></textarea>
+        </div>
+
+        <div class="apk-helper-box">
+          <label class="file-upload-label">
+            📂 اختر ملف <code>.apk</code> من جهازك لملء الاسم والحجم تلقائيًا:
+            <input type="file" id="localApkInput" accept=".apk" />
+          </label>
+          <small id="localFileStatus" class="helper-note">ثم الصق رابط التحميل المباشر من GitHub Releases بالأسفل.</small>
+        </div>
+
+        <div class="form-group">
+          <label>رابط التحميل المباشر (GitHub Releases / Cloudflare R2 / Drive) *</label>
+          <div class="url-input-group">
+            <input type="url" id="appDownloadUrl" placeholder="https://github.com/user/repo/releases/download/v1.0/app.apk" required />
+            <button type="button" id="convertDriveBtn" class="btn btn-secondary">تحويل رابط Drive</button>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="cancelModalBtn" class="btn btn-outline">إلغاء</button>
+          <button type="submit" class="btn btn-primary">حفظ التطبيق</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="apps-data.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
